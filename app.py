@@ -11,7 +11,7 @@ import streamlit.components.v1 as components
 
 
 TITLE = "🪘 나만의 汰·潢·無 단소 연습곡 스튜디오"
-NOTES = ("汰 (청태)", "潢 (청황)", "無 (무)", "△ (쉼표)")
+NOTES = ("汰 (청태)", "潢 (청황)", "無 (무)")
 NOTE_FREQUENCIES = {"汰 (청태)": 1174, "潢 (청황)": 880, "無 (무)": 784}
 NOTE_FILE_NAMES = {"汰 (청태)": "tae", "潢 (청황)": "hwang", "無 (무)": "mu"}
 SCORE_KEY = "score"
@@ -21,10 +21,10 @@ SAMPLE_RATE = 44100
 CELL_SECONDS = 1.0
 
 BASIC_SCORE = (
-    ("汰 (청태)", "潢 (청황)", "無 (무)", "潢 (청황)", "汰 (청태)", "△ (쉼표)"),
+    ("汰 (청태)", "潢 (청황)", "無 (무)", "潢 (청황)", "汰 (청태)", "無 (무)"),
     ("無 (무)", "潢 (청황)", "汰 (청태)", "潢 (청황)", "無 (무)", "△ (쉼표)"),
 )
-EMPTY_SCORE = (("",) * 6, ("",) * 6)
+EMPTY_SCORE = (("",) * 6, ("",) * 5 + ("△ (쉼표)",))
 
 score_editor = components.declare_component(
     "danso_score_editor",
@@ -32,7 +32,27 @@ score_editor = components.declare_component(
 )
 
 def _set_score(score: tuple[tuple[str, ...], ...]) -> None:
-    st.session_state[SCORE_KEY] = [list(notes) for notes in score]
+    normalized = [list(notes) for notes in score]
+    normalized[1][5] = "△ (쉼표)"
+    st.session_state[SCORE_KEY] = normalized
+
+
+def _normalize_score(value: object) -> list[list[str]]:
+    allowed_notes = (*NOTES, "△ (쉼표)")
+    if (
+        not isinstance(value, list)
+        or len(value) != 2
+        or any(not isinstance(column, list) or len(column) != 6 for column in value)
+        or any(note != "" and note not in allowed_notes for column in value for note in column)
+    ):
+        return [list(column) for column in EMPTY_SCORE]
+
+    normalized = [
+        ["" if note == "△ (쉼표)" else note for note in column]
+        for column in value
+    ]
+    normalized[1][5] = "△ (쉼표)"
+    return normalized
 
 
 def _validated_score(value: object) -> list[list[str]] | None:
@@ -40,7 +60,20 @@ def _validated_score(value: object) -> list[list[str]] | None:
         return None
     if any(not isinstance(column, list) or len(column) != 6 for column in value):
         return None
-    if any(note != "" and note not in NOTES for column in value for note in column):
+    if any(
+        note != "" and note not in (*NOTES, "△ (쉼표)")
+        for column in value
+        for note in column
+    ):
+        return None
+    if value[1][5] != "△ (쉼표)":
+        return None
+    if any(
+        note == "△ (쉼표)"
+        for column_index, column in enumerate(value)
+        for beat_index, note in enumerate(column)
+        if (column_index, beat_index) != (1, 5)
+    ):
         return None
     return [column.copy() for column in value]
 
@@ -128,6 +161,8 @@ def main() -> None:
 
     if SCORE_KEY not in st.session_state:
         _set_score(EMPTY_SCORE)
+    else:
+        st.session_state[SCORE_KEY] = _normalize_score(st.session_state[SCORE_KEY])
     st.session_state.setdefault("score_editor_version", 0)
     st.session_state.setdefault(NAME_KEY, "")
     st.session_state.setdefault(TITLE_KEY, "")

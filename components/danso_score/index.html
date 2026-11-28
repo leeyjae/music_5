@@ -267,11 +267,12 @@
       const PALETTE_NOTES = [
         { value: "汰 (청태)", glyph: "汰", label: "청태" },
         { value: "潢 (청황)", glyph: "潢", label: "청황" },
-        { value: "無 (무)", glyph: "無", label: "무" },
-        { value: "△ (쉼표)", glyph: "△", label: "쉼표" }
+        { value: "無 (무)", glyph: "無", label: "무" }
       ];
+      const FIXED_REST_CELL = [1, 5];
       let cellSeconds = 1;
       let score = Array.from({ length: 2 }, () => Array(6).fill(""));
+      score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
       let selectedNote = "";
       let activeNote = "";
       let audioSamples = {};
@@ -282,6 +283,7 @@
       let playing = false;
 
       function sendValue() {
+        score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
         window.parent.postMessage({
           isStreamlitMessage: true,
           type: "streamlit:setComponentValue",
@@ -329,6 +331,7 @@
       }
 
       function renderScore() {
+        score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
         const root = document.getElementById("score");
         root.replaceChildren();
 
@@ -350,9 +353,13 @@
             cell.textContent = note ? NOTE_GLYPHS[note] : "";
             cell.setAttribute(
               "aria-label",
-              `${measureIndex + 1}열 ${beatIndex + 1}정간: ${note || "빈 정간"}`
+              `${measureIndex + 1}열 ${beatIndex + 1}정간: ${note || "빈 정간"}${measureIndex === FIXED_REST_CELL[0] && beatIndex === FIXED_REST_CELL[1] ? " (고정 쉼표)" : ""}`
             );
+            const isFixedRest =
+              measureIndex === FIXED_REST_CELL[0] && beatIndex === FIXED_REST_CELL[1];
+            cell.classList.toggle("fixed-rest", isFixedRest);
             cell.addEventListener("click", () => {
+              if (isFixedRest) return;
               if (selectedNote) {
                 score[measureIndex][beatIndex] = selectedNote;
                 activeNote = selectedNote;
@@ -366,6 +373,7 @@
             });
             const clearCell = event => {
               event.preventDefault();
+              if (isFixedRest) return;
               if (!score[measureIndex][beatIndex]) return;
               score[measureIndex][beatIndex] = "";
               if (activeNote === note) activeNote = "";
@@ -375,6 +383,7 @@
             cell.addEventListener("dblclick", clearCell);
             cell.addEventListener("contextmenu", clearCell);
             cell.addEventListener("dragover", event => {
+              if (isFixedRest) return;
               event.preventDefault();
               cell.classList.add("is-drop-target");
             });
@@ -384,8 +393,9 @@
             cell.addEventListener("drop", event => {
               event.preventDefault();
               cell.classList.remove("is-drop-target");
+              if (isFixedRest) return;
               const note = event.dataTransfer.getData("text/plain");
-              if (!NOTE_GLYPHS[note]) return;
+              if (!["汰 (청태)", "潢 (청황)", "無 (무)"].includes(note)) return;
               score[measureIndex][beatIndex] = note;
               activeNote = note;
               clearPaletteSelection();
@@ -554,6 +564,7 @@
           incoming.every(column => Array.isArray(column) && column.length === 6)
         ) {
           score = incoming.map(column => column.slice());
+          score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
           renderScore();
         }
         if (event.data.args?.audio_samples) {
