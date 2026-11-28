@@ -155,6 +155,14 @@
       .cell.is-empty { color: #9c858e; }
       .cell.is-drop-target { background: #ffe178; }
       .cell.note-rest { font-size: 20px; }
+      .cell.fixed-rest {
+        cursor: default;
+        background: #f7edf1;
+      }
+      .cell.fixed-rest:hover,
+      .cell.fixed-rest:focus-visible {
+        outline: none;
+      }
       .cell.is-playing {
         background: #ffe16b;
         outline: 3px solid #a34a00;
@@ -264,6 +272,7 @@
         "潢 (청황)": { rear: true, front: [false, false, false, false] },
         "無 (무)": { rear: true, front: [true, false, false, false] }
       };
+      const REST_NOTE = "△ (쉼표)";
       const PALETTE_NOTES = [
         { value: "汰 (청태)", glyph: "汰", label: "청태" },
         { value: "潢 (청황)", glyph: "潢", label: "청황" },
@@ -272,7 +281,7 @@
       const FIXED_REST_CELL = [1, 5];
       let cellSeconds = 1;
       let score = Array.from({ length: 2 }, () => Array(6).fill(""));
-      score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
+      score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = REST_NOTE;
       let selectedNote = "";
       let activeNote = "";
       let audioSamples = {};
@@ -283,7 +292,7 @@
       let playing = false;
 
       function sendValue() {
-        score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
+        score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = REST_NOTE;
         window.parent.postMessage({
           isStreamlitMessage: true,
           type: "streamlit:setComponentValue",
@@ -331,7 +340,7 @@
       }
 
       function renderScore() {
-        score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
+        score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = REST_NOTE;
         const root = document.getElementById("score");
         root.replaceChildren();
 
@@ -347,7 +356,7 @@
           column.forEach((note, beatIndex) => {
             const cell = document.createElement("button");
             cell.type = "button";
-            cell.className = `cell${note ? "" : " is-empty"}${note === "△ (쉼표)" ? " note-rest" : ""}`;
+            cell.className = `cell${note ? "" : " is-empty"}${note === REST_NOTE ? " note-rest" : ""}`;
             cell.dataset.measure = String(measureIndex);
             cell.dataset.beat = String(beatIndex);
             cell.textContent = note ? NOTE_GLYPHS[note] : "";
@@ -513,7 +522,7 @@
           audioContext = audioContext || new AudioContextClass();
           const resumePromise = audioContext.resume();
           const notes = [...score[0], ...score[1]];
-          const usedNotes = [...new Set(notes.filter(note => NOTE_GLYPHS[note] && note !== "△ (쉼표)"))];
+          const usedNotes = [...new Set(notes.filter(note => NOTE_GLYPHS[note] && note !== REST_NOTE))];
           const buffers = await Promise.all(usedNotes.map(async note => [note, await decodeSample(note)]));
           await resumePromise;
           const startAt = audioContext.currentTime + 0.08;
@@ -564,7 +573,17 @@
           incoming.every(column => Array.isArray(column) && column.length === 6)
         ) {
           score = incoming.map(column => column.slice());
-          score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = "△ (쉼표)";
+          score.forEach((column, columnIndex) => {
+            column.forEach((note, beatIndex) => {
+              if (
+                note === REST_NOTE &&
+                (columnIndex !== FIXED_REST_CELL[0] || beatIndex !== FIXED_REST_CELL[1])
+              ) {
+                column[beatIndex] = "";
+              }
+            });
+          });
+          score[FIXED_REST_CELL[0]][FIXED_REST_CELL[1]] = REST_NOTE;
           renderScore();
         }
         if (event.data.args?.audio_samples) {
