@@ -1,25 +1,14 @@
-# 🎈 Blank app template
+# 🪘 나만의 汰·潢·無 단소 연습곡 스튜디오
 
-A simple Streamlit app template for you to modify!
+초등학교 5~6학년을 위한 2열 정간보 단소 창작·연습 앱입니다. 페이지 상단의 Streamlit 입력란에서 곡 제목과 학생 이름을 입력할 수 있습니다. 두 항목을 모두 입력하면 상단 제목이 입력한 곡 제목과 이름으로 표시됩니다. 악보는 빈칸으로 시작하고 왼쪽 율명 팔레트에서 汰(청태), 潢(청황), 無(무), 쉼표를 칸에 끌어다 놓아 연습곡을 만듭니다.
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://blank-app-template.streamlit.app/)
+운지 안내는 뒤 지공 1개와 앞 지공 4개를 표시합니다. 청태는 모두 열고, 청황은 뒤 지공만 막고, 무는 뒤 지공과 앞 1번 지공을 막습니다. 한 정간은 1초이며, 재생 음원과 현재 정간 강조가 같은 오디오 시계에 맞춰 움직입니다.
 
-### How to run it on your own machine
+## 실행 방법
 
-Prerequisite: install `uv` if you don't already have it.
-
+```bash
+pip install streamlit numpy
+streamlit run streamlit_app.py
 ```
-$ curl -LsSf https://astral.sh/uv/install.sh | sh
-```
 
-1. Sync the dependencies
-
-   ```
-   $ uv sync
-   ```
-
-2. Run the app
-
-   ```
-   $ uv run streamlit run streamlit_app.py
-   ```
+음원 WAV 파일이 없으면 NumPy로 만든 음을 사용합니다. 선택 사항으로 프로젝트 루트 또는 `audio/` 폴더에 `tae.wav`, `hwang.wav`, `mu.wav` 파일을 넣으면 해당 비압축 PCM WAV 음원을 사용합니다.

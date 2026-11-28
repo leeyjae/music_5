@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #281d22;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: #fffafd;
+      }
+
+      .editor {
+        display: flex;
+        align-items: flex-start;
+        gap: 18px;
+        padding: 8px 4px;
+      }
+
+      .palette {
+        flex: 0 0 108px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      #note-palette {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .palette-title {
+        margin: 0 0 2px;
+        color: #573343;
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      .note {
+        min-height: 48px;
+        border: 1px solid #795363;
+        border-radius: 8px;
+        background: #fff;
+        color: #261b20;
+        cursor: grab;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        padding: 6px 9px;
+        text-align: left;
+        touch-action: none;
+      }
+
+      .note:active { cursor: grabbing; }
+      .note:hover, .note:focus-visible { background: #f9e8ee; }
+      .note[aria-pressed="true"] { background: #f4d6e0; outline: 2px solid #a34a6a; }
+      .note-glyph { font-size: 19px; font-weight: 800; }
+      .note-label { font-size: 11px; line-height: 1.2; }
+
+      .score-wrap {
+        min-width: 0;
+      }
+
+      .notation {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        direction: ltr;
+      }
+
+      .score-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 8px;
+      }
+
+      .score-title {
+        margin: 0;
+        color: #573343;
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      .play-button {
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 11px;
+        background: #75415a;
+        color: #fff;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+      }
+
+      .play-button:hover, .play-button:focus-visible { background: #593047; }
+      .play-button:disabled { cursor: wait; opacity: 0.7; }
+
+      .score {
+        display: grid;
+        grid-template-columns: repeat(2, 52px);
+        column-gap: 15px;
+        direction: rtl;
+      }
+
+      .measure {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .measure-title {
+        height: 22px;
+        color: #222222;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: center;
+        display: grid;
+        place-items: center;
+        margin-bottom: 4px;
+      }
+
+      .cell {
+        width: 52px;
+        height: 52px;
+        padding: 2px;
+        border: 1.5px solid #222222;
+        border-radius: 0;
+        background: #FFF0F5;
+        color: #222222;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        font-family: "Noto Serif CJK KR", "Batang", "Nanum Myeongjo", serif;
+        font-size: 23px;
+        font-weight: 750;
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+        transition: background-color 120ms ease, outline-color 120ms ease;
+      }
+
+      .cell + .cell { border-top: 0; }
+      .cell:not(.is-empty) { background: #FFFFFF; }
+      .cell:hover, .cell:focus-visible { outline: 2px solid #a34a6a; }
+      .cell.is-empty { color: #9c858e; }
+      .cell.is-drop-target { background: #ffe178; }
+      .cell.note-rest { font-size: 20px; }
+      .cell.is-playing {
+        background: #ffe16b;
+        outline: 3px solid #a34a00;
+        outline-offset: -3px;
+      }
+
+      .play-status {
+        min-height: 18px;
+        margin: 7px 0 0;
+        color: #542f42;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .help {
+        max-width: 280px;
+        margin: 9px 0 0;
+        color: #55464c;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      .fingering-guide {
+        margin-top: 16px;
+        padding: 10px 12px;
+        border: 1px solid #e8becb;
+        border-radius: 10px;
+        background: #fffafd;
+        color: #281d22;
+      }
+
+      .fingering-title {
+        margin: 0 0 8px;
+        color: #573343;
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .fingering-holes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .hole-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 10px;
+      }
+
+      .hole-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+
+      .hole {
+        width: 18px;
+        height: 18px;
+        border: 1.5px solid #29242a;
+        border-radius: 50%;
+      }
+
+      .hole.covered { background: #29242a; }
+      .hole.open { background: #fff; }
+      .hole-label { color: #5b4b51; font-size: 9px; }
+
+      @media (max-width: 560px) {
+        .editor { gap: 8px; }
+        .palette { flex-basis: 84px; }
+        .score { grid-template-columns: repeat(2, 42px); column-gap: 8px; }
+        .cell { width: 42px; height: 44px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="editor">
+      <section class="palette" aria-label="율명 팔레트">
+        <h2 class="palette-title">율명 팔레트</h2>
+        <div id="note-palette"></div>
+      </section>
+      <section class="score-wrap" aria-label="2열 정간보">
+        <div class="score-header">
+          <h2 class="score-title">정간보 · 2열 × 6정간</h2>
+          <button class="play-button" id="play-button" type="button" disabled>▶️ 내 연습곡 들어보기</button>
+        </div>
+        <div class="score" id="score"></div>
+        <p class="play-status" id="play-status" aria-live="polite"></p>
+        <p class="help">오른쪽 1열부터 위에서 아래로 읽습니다. 율명을 칸으로 끌어 놓거나, 율명을 누른 뒤 칸을 누르세요. 칸을 두 번 누르거나 우클릭하면 비울 수 있어요.</p>
+        <section class="fingering-guide" aria-label="단소 운지법">
+          <h3 class="fingering-title" id="fingering-title">율명을 선택하거나 재생하면 운지법이 표시됩니다.</h3>
+          <div class="fingering-holes" id="fingering-holes"></div>
+        </section>
+      </section>
+    </main>
+    <script>
+      const NOTE_GLYPHS = {
+        "汰 (청태)": "汰",
+        "潢 (청황)": "潢",
+        "無 (무)": "無",
+        "△ (쉼표)": "△"
+      };
+      const FINGERINGS = {
+        "汰 (청태)": { rear: false, front: [false, false, false, false] },
+        "潢 (청황)": { rear: true, front: [false, false, false, false] },
+        "無 (무)": { rear: true, front: [true, false, false, false] }
+      };
+      const PALETTE_NOTES = [
+        { value: "汰 (청태)", glyph: "汰", label: "청태" },
+        { value: "潢 (청황)", glyph: "潢", label: "청황" },
+        { value: "無 (무)", glyph: "無", label: "무" },
+        { value: "△ (쉼표)", glyph: "△", label: "쉼표" }
+      ];
+      let cellSeconds = 1;
+      let score = Array.from({ length: 2 }, () => Array(6).fill(""));
+      let selectedNote = "";
+      let activeNote = "";
+      let audioSamples = {};
+      let decodedSamples = {};
+      let audioContext = null;
+      let playbackTimer = null;
+      let scheduledSources = [];
+      let playing = false;
+
+      function sendValue() {
+        window.parent.postMessage({
+          isStreamlitMessage: true,
+          type: "streamlit:setComponentValue",
+          value: score,
+          dataType: "json"
+        }, "*");
+      }
+
+      function renderPalette() {
+        const root = document.getElementById("note-palette");
+        root.replaceChildren();
+
+        PALETTE_NOTES.forEach(note => {
+          const button = document.createElement("button");
+          button.className = "note";
+          button.type = "button";
+          button.draggable = true;
+          button.dataset.note = note.value;
+          button.setAttribute("aria-label", `${note.glyph} ${note.label} 끌기`);
+          button.setAttribute("aria-pressed", String(selectedNote === note.value));
+          button.innerHTML =
+            `<span class="note-glyph">${note.glyph}</span>` +
+            `<span class="note-label">${note.label}</span>`;
+          button.addEventListener("click", () => {
+            selectedNote = note.value;
+            activeNote = note.value;
+            renderPalette();
+            renderFingering(activeNote);
+          });
+          button.addEventListener("dragstart", event => {
+            selectedNote = note.value;
+            activeNote = note.value;
+            event.dataTransfer.setData("text/plain", note.value);
+            event.dataTransfer.effectAllowed = "copy";
+            const preview = button.cloneNode(true);
+            preview.style.position = "fixed";
+            preview.style.top = "-1000px";
+            document.body.append(preview);
+            event.dataTransfer.setDragImage(preview, 20, 20);
+            window.requestAnimationFrame(() => preview.remove());
+            renderFingering(activeNote);
+          });
+          root.append(button);
+        });
+      }
+
+      function renderScore() {
+        const root = document.getElementById("score");
+        root.replaceChildren();
+
+        score.forEach((column, measureIndex) => {
+          const measure = document.createElement("div");
+          measure.className = "measure";
+
+          const title = document.createElement("div");
+          title.className = "measure-title";
+          title.textContent = `${measureIndex + 1}열`;
+          measure.append(title);
+
+          column.forEach((note, beatIndex) => {
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = `cell${note ? "" : " is-empty"}${note === "△ (쉼표)" ? " note-rest" : ""}`;
+            cell.dataset.measure = String(measureIndex);
+            cell.dataset.beat = String(beatIndex);
+            cell.textContent = note ? NOTE_GLYPHS[note] : "";
+            cell.setAttribute(
+              "aria-label",
+              `${measureIndex + 1}열 ${beatIndex + 1}정간: ${note || "빈 정간"}`
+            );
+            cell.addEventListener("click", () => {
+              if (selectedNote) {
+                score[measureIndex][beatIndex] = selectedNote;
+                activeNote = selectedNote;
+                clearPaletteSelection();
+                renderScore();
+                sendValue();
+              } else {
+                activeNote = score[measureIndex][beatIndex] || "";
+                renderFingering(activeNote);
+              }
+            });
+            const clearCell = event => {
+              event.preventDefault();
+              if (!score[measureIndex][beatIndex]) return;
+              score[measureIndex][beatIndex] = "";
+              if (activeNote === note) activeNote = "";
+              renderScore();
+              sendValue();
+            };
+            cell.addEventListener("dblclick", clearCell);
+            cell.addEventListener("contextmenu", clearCell);
+            cell.addEventListener("dragover", event => {
+              event.preventDefault();
+              cell.classList.add("is-drop-target");
+            });
+            cell.addEventListener("dragleave", () => {
+              cell.classList.remove("is-drop-target");
+            });
+            cell.addEventListener("drop", event => {
+              event.preventDefault();
+              cell.classList.remove("is-drop-target");
+              const note = event.dataTransfer.getData("text/plain");
+              if (!NOTE_GLYPHS[note]) return;
+              score[measureIndex][beatIndex] = note;
+              activeNote = note;
+              clearPaletteSelection();
+              renderScore();
+              sendValue();
+            });
+            measure.append(cell);
+          });
+          root.append(measure);
+        });
+        renderFingering(activeNote);
+      }
+
+      function clearPaletteSelection() {
+        selectedNote = "";
+        renderPalette();
+      }
+
+      function renderFingering(note) {
+        const title = document.getElementById("fingering-title");
+        const holes = document.getElementById("fingering-holes");
+        const fingering = FINGERINGS[note];
+        if (!fingering) {
+          title.textContent = "율명을 선택하거나 재생하면 운지법이 표시됩니다.";
+          holes.replaceChildren();
+          return;
+        }
+
+        title.textContent = `${note} 운지법`;
+        const renderHole = (label, covered) =>
+          `<span class="hole-item"><span>${label}</span><span class="hole ${covered ? "covered" : "open"}"></span><small class="hole-label">${covered ? "막음" : "열림"}</small></span>`;
+        holes.innerHTML =
+          `<div class="hole-group"><b>뒤 지공</b>${renderHole("뒤 1개", fingering.rear)}</div>` +
+          `<div class="hole-group"><b>앞 지공</b>${fingering.front.map((covered, index) => renderHole(`앞 ${index + 1}번`, covered)).join("")}</div>`;
+      }
+
+      function showPlaybackCell(index) {
+        document.querySelectorAll(".cell.is-playing").forEach(cell => {
+          cell.classList.remove("is-playing");
+        });
+        if (index >= score.length * 6) {
+          document.getElementById("play-status").textContent = "연습곡 재생이 끝났어요.";
+          activeNote = "";
+          renderFingering(activeNote);
+          return;
+        }
+
+        const measureIndex = Math.floor(index / 6);
+        const beatIndex = index % 6;
+        const note = score[measureIndex][beatIndex];
+        const cell = document.querySelector(
+          `.cell[data-measure="${measureIndex}"][data-beat="${beatIndex}"]`
+        );
+        cell?.classList.add("is-playing");
+        activeNote = note;
+        document.getElementById("play-status").textContent =
+          `${measureIndex + 1}열 ${beatIndex + 1}정간 재생 중 · ${note || "빈 정간"}`;
+        renderFingering(activeNote);
+      }
+
+      function decodeSample(note) {
+        if (decodedSamples[note]) return Promise.resolve(decodedSamples[note]);
+        const binary = atob(audioSamples[note]);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+          bytes[index] = binary.charCodeAt(index);
+        }
+        return audioContext.decodeAudioData(bytes.buffer).then(buffer => {
+          decodedSamples[note] = buffer;
+          return buffer;
+        });
+      }
+
+      function stopPlayback(stopAudio = false) {
+        if (playbackTimer !== null) {
+          window.clearInterval(playbackTimer);
+          playbackTimer = null;
+        }
+        if (stopAudio) {
+          scheduledSources.forEach(source => {
+            try {
+              source.stop();
+            } catch (error) {
+              if (error.name !== "InvalidStateError") throw error;
+            }
+          });
+        }
+        scheduledSources = [];
+        playing = false;
+        document.getElementById("play-button").textContent = "▶️ 내 연습곡 들어보기";
+        document.querySelectorAll(".cell.is-playing").forEach(cell => {
+          cell.classList.remove("is-playing");
+        });
+        document.querySelectorAll(".cell, .note").forEach(element => {
+          element.disabled = false;
+        });
+      }
+
+      async function playScore() {
+        if (playing) {
+          stopPlayback(true);
+          document.getElementById("play-status").textContent = "재생을 멈췄어요.";
+          return;
+        }
+
+        const button = document.getElementById("play-button");
+        button.disabled = true;
+        document.querySelectorAll(".cell, .note").forEach(element => {
+          element.disabled = true;
+        });
+        document.getElementById("play-status").textContent = "음원을 준비하고 있어요...";
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error("이 브라우저는 오디오 재생을 지원하지 않습니다.");
+          audioContext = audioContext || new AudioContextClass();
+          const resumePromise = audioContext.resume();
+          const notes = [...score[0], ...score[1]];
+          const usedNotes = [...new Set(notes.filter(note => NOTE_GLYPHS[note] && note !== "△ (쉼표)"))];
+          const buffers = await Promise.all(usedNotes.map(async note => [note, await decodeSample(note)]));
+          await resumePromise;
+          const startAt = audioContext.currentTime + 0.08;
+
+          notes.forEach((note, index) => {
+            if (!buffers.some(([name]) => name === note)) return;
+            const source = audioContext.createBufferSource();
+            source.buffer = decodedSamples[note];
+            source.connect(audioContext.destination);
+            const cellStart = startAt + index * cellSeconds;
+            source.start(cellStart);
+            source.stop(cellStart + cellSeconds);
+            scheduledSources.push(source);
+          });
+
+          playing = true;
+          button.disabled = false;
+          button.textContent = "⏹ 재생 중지";
+          let lastPlaybackIndex = -1;
+          const updatePlayhead = () => {
+            const elapsed = audioContext.currentTime - startAt;
+            if (elapsed < 0) return;
+            const index = Math.floor(elapsed / cellSeconds);
+            if (index === lastPlaybackIndex) return;
+            lastPlaybackIndex = index;
+            showPlaybackCell(index);
+            if (index >= notes.length) {
+              stopPlayback();
+              return;
+            }
+          };
+          playbackTimer = window.setInterval(updatePlayhead, 20);
+        } catch (error) {
+          stopPlayback(true);
+          button.disabled = false;
+          document.getElementById("play-status").textContent = `음원 재생에 실패했어요: ${error.message}`;
+        }
+      }
+
+      document.getElementById("play-button").addEventListener("click", playScore);
+
+      window.addEventListener("message", event => {
+        if (event.data?.type !== "streamlit:render") return;
+        const incoming = event.data.args?.score;
+        if (
+          Array.isArray(incoming) &&
+          incoming.length === 2 &&
+          incoming.every(column => Array.isArray(column) && column.length === 6)
+        ) {
+          score = incoming.map(column => column.slice());
+          renderScore();
+        }
+        if (event.data.args?.audio_samples) {
+          audioSamples = event.data.args.audio_samples;
+          decodedSamples = {};
+          document.getElementById("play-button").disabled = false;
+        }
+        if (Number.isFinite(event.data.args?.cell_seconds)) {
+          cellSeconds = event.data.args.cell_seconds;
+        }
+        renderPalette();
+      });
+
+      renderPalette();
+      renderScore();
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: "streamlit:componentReady",
+        apiVersion: 1
+      }, "*");
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: "streamlit:setFrameHeight",
+        height: 620
+      }, "*");
+      window.addEventListener("beforeunload", () => {
+        stopPlayback(true);
+        if (audioContext) audioContext.close();
+      });
+    </script>
+  </body>
+</html>

@@ -1,10 +1,11 @@
 [project]
 name = "blank-app-template"
 version = "0.1.0"
-description = "A simple Streamlit app template."
+description = "A Streamlit studio for composing and practicing Korean danso music."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "numpy",
     "streamlit>=1.61.1",
 ]
 
