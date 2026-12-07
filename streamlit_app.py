@@ -10,7 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 
-TITLE = "🪘 나만의 汰·潢·無 단소 연습곡 스튜디오"
+TITLE = "🪈 나만의 汰·潢·無 음악 스튜디오"
 NOTES = ("汰 (청태)", "潢 (청황)", "無 (무)")
 NOTE_FREQUENCIES = {"汰 (청태)": 1174, "潢 (청황)": 880, "無 (무)": 784}
 NOTE_FILE_NAMES = {"汰 (청태)": "tae", "潢 (청황)": "hwang", "無 (무)": "mu"}
@@ -146,7 +146,12 @@ def _show_styles(target=st) -> None:
         """
         <style>
         .stApp {
-            background: linear-gradient(180deg, #fffafd 0%, #fff6f8 100%);
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)),
+                url("https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=2400&q=85");
+            background-position: center;
+            background-size: cover;
+            background-attachment: fixed;
         }
         h1, h2, h3 { color: #613c4b; }
         [data-testid="stTextInput"] input {
@@ -160,7 +165,8 @@ def _show_styles(target=st) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title=TITLE, page_icon="🪘", layout="wide")
+    st.set_page_config(page_title=TITLE, page_icon="🪈", layout="wide")
+    _show_styles()
     st.title(TITLE)
 
     if SCORE_KEY not in st.session_state:
@@ -176,13 +182,6 @@ def main() -> None:
         st.text_input("학생 이름", placeholder="이름 입력", key=NAME_KEY)
     with info_columns[1]:
         st.text_input("곡 제목", placeholder="곡 제목 입력", key=TITLE_KEY)
-
-    student_name = st.session_state[NAME_KEY].strip()
-    song_title = st.session_state[TITLE_KEY].strip()
-    if student_name and song_title:
-        st.markdown(f"### {song_title} · {student_name}")
-    else:
-        st.markdown("### 단소 연습곡")
 
     control_columns = st.columns((1, 1, 2))
     with control_columns[0]:
@@ -201,15 +200,16 @@ def main() -> None:
         score=st.session_state[SCORE_KEY],
         audio_samples=_audio_samples(CELL_SECONDS),
         cell_seconds=CELL_SECONDS,
+        student_name=st.session_state[NAME_KEY],
+        song_title=st.session_state[TITLE_KEY],
         key=f"danso-score-editor-{st.session_state['score_editor_version']}",
         default=st.session_state[SCORE_KEY],
     )
+
     updated_score = _validated_score(editor_value)
     if updated_score is not None and updated_score != st.session_state[SCORE_KEY]:
         st.session_state[SCORE_KEY] = updated_score
         st.rerun()
-
-    _show_styles()
 
 
 if __name__ == "__main__":
